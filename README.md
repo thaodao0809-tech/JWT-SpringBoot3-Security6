@@ -1,5 +1,7 @@
 # JWT Demo - WEBPR330479
 
+**Sinh viên:** Đào Nguyên Phương Thảo — **MSSV:** 24110056
+
 Ứng dụng minh họa JWT bằng Java 21, Spring Boot 4.2.0, Spring Security, JPA và Microsoft SQL Server. Ứng dụng chạy mặc định tại cổng `8005`, dùng database `jwt_springboot3`; cấu hình kiểm thử sử dụng H2.
 
 ## Yêu cầu
@@ -17,8 +19,14 @@ PowerShell (mở cửa sổ terminal mới trong mỗi lần chạy):
 ```powershell
 $env:DB_SERVER = "localhost:1433"
 $env:DB_NAME = "jwt_springboot3"
-$env:DB_USERNAME = "<SQL Server login>"
-$env:DB_PASSWORD = "<SQL Server password>"
+$env:DB_USERNAME = "sa"
+$securePassword = Read-Host "SQL Server password" -AsSecureString
+$passwordPointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePassword)
+try {
+    $env:DB_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($passwordPointer)
+} finally {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($passwordPointer)
+}
 $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
 $bytes = New-Object byte[] 32
 $rng.GetBytes($bytes)
