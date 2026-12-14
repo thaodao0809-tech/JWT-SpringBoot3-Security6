@@ -343,6 +343,15 @@ button {
     background: #fff7f6;
 }
 
+.feedback[data-kind="success"] {
+    color: #14745f;
+}
+
+.feedback[data-kind="success"]:not(:empty) {
+    border-color: #c9e8dc;
+    background: #f2fbf6;
+}
+
 .profile-page {
     min-height: 100vh;
     background:
