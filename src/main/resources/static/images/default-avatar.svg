@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Ảnh đại diện mặc định</title>
+  <rect width="128" height="128" rx="64" fill="#dbeafe"/>
+  <circle cx="64" cy="47" r="24" fill="#2563eb"/>
+  <path d="M20 116c4-26 20-40 44-40s40 14 44 40" fill="#2563eb"/>
+</svg>
