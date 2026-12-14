@@ -2,8 +2,10 @@ package vn.iotstar;
 
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.emptyOrNullString;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -177,8 +179,13 @@ class AuthenticationIntegrationTests {
 	@Test
 	void loginAndProfilePagesRender() throws Exception {
 		mockMvc.perform(get("/login"))
-				.andExpect(status().isOk());
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("id=\"signupForm\"")))
+				.andExpect(content().string(containsString("Đăng ký")))
+				.andExpect(content().string(containsString("/css/app.css")));
 		mockMvc.perform(get("/user/profile"))
+				.andExpect(status().isOk());
+		mockMvc.perform(get("/css/app.css"))
 				.andExpect(status().isOk());
 	}
 

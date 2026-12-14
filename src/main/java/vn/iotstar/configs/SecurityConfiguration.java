@@ -31,7 +31,7 @@ public class SecurityConfiguration {
 				.csrf(csrf -> csrf.disable())
 				.authorizeHttpRequests(authorize -> authorize
 						.requestMatchers("/auth/logout-all").authenticated()
-						.requestMatchers("/auth/**", "/login", "/user/**", "/images/**", "/js/**").permitAll()
+						.requestMatchers("/auth/**", "/login", "/user/**", "/images/**", "/js/**", "/css/**").permitAll()
 						.anyRequest().authenticated())
 				.exceptionHandling(exceptions -> exceptions
 						.authenticationEntryPoint((request, response, exception) ->
