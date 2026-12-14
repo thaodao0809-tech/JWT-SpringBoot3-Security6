@@ -16,8 +16,8 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import io.jsonwebtoken.JwtException;
 import vn.iotstar.services.JwtService;
+import vn.iotstar.exception.InvalidTokenException;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -63,7 +63,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 					SecurityContextHolder.getContext().setAuthentication(authentication);
 				}
 			}
-		} catch (JwtException | IllegalArgumentException | UsernameNotFoundException exception) {
+		} catch (InvalidTokenException | IllegalArgumentException | UsernameNotFoundException exception) {
 			SecurityContextHolder.clearContext();
 			writeUnauthorized(response);
 			return;

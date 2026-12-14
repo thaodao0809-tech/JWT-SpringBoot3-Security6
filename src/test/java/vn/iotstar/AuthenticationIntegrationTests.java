@@ -10,12 +10,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-import javax.crypto.SecretKey;
-
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.security.Keys;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,8 +33,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import vn.iotstar.entity.User;
 import vn.iotstar.repository.UserRepository;
 
@@ -47,8 +50,6 @@ class AuthenticationIntegrationTests {
 
 	@Autowired
 	private UserRepository userRepository;
-
-	private final ObjectMapper objectMapper = new ObjectMapper();
 
 	@DynamicPropertySource
 	static void configureProperties(DynamicPropertyRegistry registry) {
@@ -126,6 +127,15 @@ class AuthenticationIntegrationTests {
 	}
 
 	@Test
+	void tokenWithWrongAlgorithmReturnsUnauthorized() throws Exception {
+		signup();
+		String token = tokenWithAlgorithm(JWSAlgorithm.HS384, Date.from(Instant.now().plusSeconds(60)));
+
+		mockMvc.perform(get("/users/me").header("Authorization", "Bearer " + token))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void lockedAccountReturnsForbidden() throws Exception {
 		signup();
 		User user = userRepository.findByEmail(EMAIL).orElseThrow();
@@ -161,39 +171,53 @@ class AuthenticationIntegrationTests {
 				.andExpect(jsonPath("$.expiresIn").value(3600000))
 				.andExpect(jsonPath("$.token", not(emptyOrNullString())))
 				.andReturn();
-		JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
-		return body.get("token").asText();
+		Matcher tokenMatcher = Pattern.compile("\"token\"\\s*:\\s*\"([^\"]+)\"")
+				.matcher(result.getResponse().getContentAsString());
+		if (!tokenMatcher.find()) {
+			throw new AssertionError("Login response did not contain an access token");
+		}
+		return tokenMatcher.group(1);
 	}
 
-	private String expiredToken() {
-		SecretKey key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(TEST_SECRET));
+	private String expiredToken() throws JOSEException {
 		Instant expiredAt = Instant.now().minusSeconds(1);
-		return Jwts.builder()
-				.issuer("jwt-demo")
-				.subject(EMAIL)
-				.issuedAt(Date.from(expiredAt.minusSeconds(60)))
-				.expiration(Date.from(expiredAt))
-				.signWith(key, Jwts.SIG.HS256)
-				.compact();
+		return tokenWithAlgorithm(JWSAlgorithm.HS256, Date.from(expiredAt));
+	}
+
+	private String tokenWithAlgorithm(JWSAlgorithm algorithm, Date expiration) throws JOSEException {
+		Instant issuedAt = Instant.now().minusSeconds(60);
+		SignedJWT jwt = new SignedJWT(
+				new JWSHeader.Builder(algorithm).type(JOSEObjectType.JWT).build(),
+				new JWTClaimsSet.Builder()
+						.issuer("jwt-demo")
+						.subject(EMAIL)
+						.issueTime(Date.from(issuedAt))
+						.expirationTime(expiration)
+						.jwtID(UUID.randomUUID().toString())
+						.build());
+		byte[] signingKey = algorithm.equals(JWSAlgorithm.HS256)
+				? Base64.getDecoder().decode(TEST_SECRET)
+				: createTestKey(48);
+		jwt.sign(new MACSigner(signingKey));
+		return jwt.serialize();
 	}
 
 	private String signupBody() throws Exception {
-		return objectMapper.writeValueAsString(new SignupRequest(EMAIL, PASSWORD, "JWT Student"));
+		return "{\"email\":\"" + EMAIL + "\",\"password\":\"" + PASSWORD
+				+ "\",\"fullName\":\"JWT Student\"}";
 	}
 
 	private String loginBody(String password) throws Exception {
-		return objectMapper.writeValueAsString(new LoginRequest(EMAIL, password));
+		return "{\"email\":\"" + EMAIL + "\",\"password\":\"" + password + "\"}";
 	}
 
 	private static String createTestSecret() {
-		byte[] key = new byte[32];
+		return Base64.getEncoder().encodeToString(createTestKey(32));
+	}
+
+	private static byte[] createTestKey(int length) {
+		byte[] key = new byte[length];
 		new java.security.SecureRandom().nextBytes(key);
-		return Base64.getEncoder().encodeToString(key);
-	}
-
-	private record SignupRequest(String email, String password, String fullName) {
-	}
-
-	private record LoginRequest(String email, String password) {
+		return key;
 	}
 }

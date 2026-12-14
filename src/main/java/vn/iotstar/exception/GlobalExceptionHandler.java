@@ -22,6 +22,11 @@ public class GlobalExceptionHandler {
 		return problem(HttpStatus.UNAUTHORIZED, "Email or password is incorrect");
 	}
 
+	@ExceptionHandler(InvalidTokenException.class)
+	public ResponseEntity<ProblemDetail> handleInvalidToken() {
+		return problem(HttpStatus.UNAUTHORIZED, "Invalid or expired bearer token");
+	}
+
 	@ExceptionHandler(AccountStatusException.class)
 	public ResponseEntity<ProblemDetail> handleAccountStatus() {
 		return problem(HttpStatus.FORBIDDEN, "The account is locked or disabled");

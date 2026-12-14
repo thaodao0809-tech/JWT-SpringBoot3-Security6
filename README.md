@@ -60,7 +60,7 @@ JSON đăng nhập:
 
 ## JWT và bảo mật
 
-Giai đoạn 1 dùng JJWT 0.12.6 để tạo JWT ký HS256. Subject là email, issuer là `jwt-demo`, thời hạn lấy từ `security.jwt.expiration-time` (mặc định một giờ). Filter tự viết đọc `Authorization: Bearer ...`, xác minh chữ ký/claims/hạn và nạp người dùng; không dùng `oauth2ResourceServer`. Mật khẩu lưu bằng BCrypt và bị loại khỏi JSON qua `@JsonIgnore`. Khi thiếu Bearer token ở API bảo vệ, ứng dụng trả 403; token sai định dạng, sai chữ ký hoặc hết hạn trả 401.
+Giai đoạn 1 dùng JJWT 0.12.6; giai đoạn 2 thay bằng Nimbus JOSE + JWT 10.11.1. JWT dùng `JWSHeader` HS256 với `typ=JWT`, claims `sub=email`, `iss=jwt-demo`, `iat`, `exp` và `jti=UUID`. Filter tự viết đọc `Authorization: Bearer ...`, xác minh token và nạp người dùng; không dùng `oauth2ResourceServer`. Xác minh Nimbus thực hiện lần lượt: parse `SignedJWT`, bắt buộc thuật toán HS256, xác minh chữ ký với `MACVerifier`, xác nhận `exp` tồn tại/còn hạn rồi kiểm tra `iss`. `SignedJWT.verify()` chỉ xác minh chữ ký nên hạn token được kiểm tra riêng. Mọi lỗi token trả 401. Mật khẩu lưu bằng BCrypt và bị loại khỏi JSON qua `@JsonIgnore`. Khi thiếu Bearer token ở API bảo vệ, ứng dụng trả 403.
 
 Slide 14 cảnh báo XSS khi lưu token trong `localStorage` hoặc `sessionStorage`. Ví dụ giao diện giai đoạn 1 vẫn dùng `localStorage` để bám sát bài giảng; bất kỳ JavaScript cùng nguồn chạy do XSS cũng có thể đọc token. Với triển khai thực tế nên ưu tiên giảm nguy cơ XSS và cân nhắc lưu credential trong cookie `HttpOnly`, `Secure`, `SameSite` theo mô hình triển khai.
 
