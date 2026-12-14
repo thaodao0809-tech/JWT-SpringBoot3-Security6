@@ -60,15 +60,15 @@ public class JwtService {
 	}
 
 	public String extractUsername(String token) {
-		return parseAndValidate(token).getSubject();
+		return validate(token).subject();
 	}
 
-	public boolean isTokenValid(String token, UserDetails userDetails) {
-		return userDetails.getUsername().equals(parseAndValidate(token).getSubject());
-	}
-
-	public String extractTokenId(String token) {
-		return parseAndValidate(token).getJWTID();
+	public TokenClaims validate(String token) {
+		JWTClaimsSet claims = parseAndValidate(token);
+		return new TokenClaims(
+				claims.getSubject(),
+				claims.getJWTID(),
+				claims.getExpirationTime().toInstant());
 	}
 
 	public long getExpirationTime() {
@@ -100,5 +100,8 @@ public class JwtService {
 		} catch (ParseException | JOSEException exception) {
 			throw new InvalidTokenException("Invalid JWT", exception);
 		}
+	}
+
+	public record TokenClaims(String subject, String tokenId, Instant expiresAt) {
 	}
 }

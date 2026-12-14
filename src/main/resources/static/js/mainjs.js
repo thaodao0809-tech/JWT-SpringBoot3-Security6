@@ -3,7 +3,12 @@ $(function () {
         $('#feedback').text(message);
     }
 
-    function loadProfile() {
+    function leaveSession() {
+        localStorage.removeItem('token');
+        window.location.href = '/login';
+    }
+
+    function loadProfile(retriedAfterRefresh) {
         $.ajax({
             type: 'GET',
             url: '/users/me',
@@ -18,6 +23,25 @@ $(function () {
                 $('#images').attr('src', data.images);
             },
             error: function (e) {
+                if (e.status === 401 && !retriedAfterRefresh) {
+                    $.ajax({
+                        type: 'POST',
+                        url: '/auth/refresh',
+                        dataType: 'json',
+                        success: function (tokens) {
+                            localStorage.token = tokens.token;
+                            loadProfile(true);
+                        },
+                        error: function () {
+                            leaveSession();
+                        }
+                    });
+                    return;
+                }
+                if (e.status === 401) {
+                    leaveSession();
+                    return;
+                }
                 showFeedback(e.responseJSON && e.responseJSON.detail
                     ? e.responseJSON.detail
                     : 'Không thể tải hồ sơ.');
@@ -52,7 +76,15 @@ $(function () {
     });
 
     $('#logout').on('click', function () {
-        localStorage.removeItem('token');
-        window.location.href = '/login';
+        $.ajax({
+            type: 'POST',
+            url: '/auth/logout',
+            success: leaveSession,
+            error: function (e) {
+                showFeedback(e.responseJSON && e.responseJSON.detail
+                    ? e.responseJSON.detail
+                    : 'Không thể hoàn tất đăng xuất. Hãy thử lại.');
+            }
+        });
     });
 });

@@ -18,21 +18,31 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import vn.iotstar.services.JwtService;
 import vn.iotstar.exception.InvalidTokenException;
+import vn.iotstar.repository.RevokedAccessTokenRepository;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
 	private final JwtService jwtService;
 	private final UserDetailsService userDetailsService;
+	private final RevokedAccessTokenRepository revokedAccessTokenRepository;
 
-	public JwtAuthenticationFilter(JwtService jwtService, UserDetailsService userDetailsService) {
+	public JwtAuthenticationFilter(
+			JwtService jwtService,
+			UserDetailsService userDetailsService,
+			RevokedAccessTokenRepository revokedAccessTokenRepository) {
 		this.jwtService = jwtService;
 		this.userDetailsService = userDetailsService;
+		this.revokedAccessTokenRepository = revokedAccessTokenRepository;
 	}
 
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
-		return request.getServletPath().startsWith("/auth/");
+		String requestPath = request.getRequestURI().substring(request.getContextPath().length());
+		return switch (requestPath) {
+			case "/auth/signup", "/auth/login", "/auth/refresh", "/auth/logout" -> true;
+			default -> false;
+		};
 	}
 
 	@Override
@@ -53,15 +63,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		}
 
 		try {
-			String email = jwtService.extractUsername(token);
+			JwtService.TokenClaims claims = jwtService.validate(token);
+			if (revokedAccessTokenRepository.existsById(claims.tokenId())) {
+				writeUnauthorized(response);
+				return;
+			}
 			if (SecurityContextHolder.getContext().getAuthentication() == null) {
-				UserDetails userDetails = userDetailsService.loadUserByUsername(email);
-				if (jwtService.isTokenValid(token, userDetails)) {
-					UsernamePasswordAuthenticationToken authentication =
-							new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-					authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-					SecurityContextHolder.getContext().setAuthentication(authentication);
+				UserDetails userDetails = userDetailsService.loadUserByUsername(claims.subject());
+				if (!userDetails.isEnabled() || !userDetails.isAccountNonLocked()) {
+					response.sendError(HttpServletResponse.SC_FORBIDDEN);
+					return;
 				}
+				UsernamePasswordAuthenticationToken authentication =
+						new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+				authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+				SecurityContextHolder.getContext().setAuthentication(authentication);
 			}
 		} catch (InvalidTokenException | IllegalArgumentException | UsernameNotFoundException exception) {
 			SecurityContextHolder.clearContext();
