@@ -3,15 +3,49 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#102a43">
     <title>Hồ sơ - JWT Demo</title>
+    <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
-    <main>
-        <h1>Hồ sơ người dùng</h1>
-        <img id="images" src="/images/default-avatar.svg" alt="Ảnh đại diện" width="120" height="120">
-        <p id="profile"></p>
-        <p id="feedback" role="status" aria-live="polite"></p>
-        <button id="logout" type="button">Đăng xuất</button>
+<body class="profile-page">
+    <header class="topbar">
+        <a class="brand brand-dark" href="/user/profile" aria-label="JWT Demo">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none">
+                    <path d="M16 3.5 26 7v8.2c0 6.2-4.1 10.6-10 13.3-5.9-2.7-10-7.1-10-13.3V7l10-3.5Z" stroke="currentColor" stroke-width="2"/>
+                    <path d="m11.5 15.8 3 3 6-6.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </span>
+            <span class="brand-name">JWT<span>DEMO</span></span>
+        </a>
+        <span class="topbar-label">TÀI KHOẢN CỦA BẠN</span>
+    </header>
+
+    <main class="profile-main">
+        <section class="profile-card" aria-labelledby="profileHeading">
+            <div class="profile-banner">
+                <span class="eyebrow">KHÔNG GIAN CÁ NHÂN</span>
+                <span class="profile-badge"><span aria-hidden="true"></span> Đang hoạt động</span>
+            </div>
+            <div class="profile-content">
+                <div class="avatar-frame">
+                    <img id="images" src="/images/default-avatar.svg" alt="Ảnh đại diện" width="112" height="112">
+                </div>
+                <div class="profile-details">
+                    <p class="eyebrow eyebrow-dark">HỒ SƠ NGƯỜI DÙNG</p>
+                    <h1 id="profileHeading">Xin chào!</h1>
+                    <p id="profile" class="profile-identity" aria-live="polite">Đang tải thông tin tài khoản…</p>
+                </div>
+            </div>
+            <div class="profile-footer">
+                <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+                <button id="logout" class="button-secondary" type="button">
+                    Đăng xuất
+                    <span aria-hidden="true">↗</span>
+                </button>
+            </div>
+        </section>
+        <p class="profile-caption">Phiên đăng nhập được bảo vệ bằng JWT.</p>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
     <script src="/js/mainjs.js"></script>

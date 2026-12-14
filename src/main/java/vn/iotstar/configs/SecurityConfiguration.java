@@ -20,7 +20,7 @@ public class SecurityConfiguration {
 		return http
 				.csrf(csrf -> csrf.disable())
 				.authorizeHttpRequests(authorize -> authorize
-						.requestMatchers("/auth/**", "/login", "/user/**", "/images/**", "/js/**").permitAll()
+						.requestMatchers("/auth/**", "/login", "/user/**", "/images/**", "/js/**", "/css/**").permitAll()
 						.anyRequest().authenticated())
 				.exceptionHandling(exceptions -> exceptions
 						.authenticationEntryPoint((request, response, exception) ->
