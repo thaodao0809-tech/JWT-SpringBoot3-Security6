@@ -1,6 +1,11 @@
 $(function () {
-    function showFeedback(message) {
-        $('#feedback').text(message);
+    function showFeedback(message, kind) {
+        var feedback = $('#feedback').text(message);
+        if (message) {
+            feedback.attr('data-kind', kind || 'error');
+        } else {
+            feedback.removeAttr('data-kind');
+        }
     }
 
     function leaveSession() {
@@ -108,7 +113,7 @@ $(function () {
                 $('#email').val(email);
                 $('#signupPanel').prop('hidden', true);
                 $('#loginPanel').prop('hidden', false);
-                showFeedback('Đăng ký thành công. Hãy đăng nhập bằng tài khoản vừa tạo.');
+                showFeedback('Đăng ký thành công. Hãy đăng nhập bằng tài khoản vừa tạo.', 'success');
                 $('#password').trigger('focus');
             },
             error: function (e) {
